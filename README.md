@@ -14,21 +14,50 @@ A complete Neovim configuration optimized for C++ development with LSP, debuggin
 
 ## Prerequisites
 
-Before using this configuration, install the following:
+Before using this configuration, install the following based on your operating system:
 
+### Ubuntu/Debian
 ```bash
-# Neovim (>= 0.8)
-# Ubuntu/Debian
+# Update package list
+sudo apt update
+
+# Install Neovim (>= 0.8)
 sudo apt install neovim
 
-# macOS
+# Install required tools
+sudo apt install git clang clangd clang-format gdb build-essential
+sudo apt install nodejs npm
+
+# Install unzip (for debugging adapter)
+sudo apt install unzip wget curl
+```
+
+### Arch Linux
+```bash
+# Install Neovim
+sudo pacman -S neovim
+
+# Install required tools
+sudo pacman -S git clang lldb nodejs npm base-devel
+
+# Install additional utilities
+sudo pacman -S unzip wget curl
+```
+
+### macOS
+```bash
+# Install Homebrew (if not already installed)
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# Install Neovim
 brew install neovim
 
-# Required tools
-sudo apt install git clang clangd clang-format gdb nodejs npm
+# Install required tools
+brew install git llvm node
 
-# For macOS debugging support
-brew install llvm
+# Add LLVM to PATH (add to ~/.zshrc or ~/.bash_profile)
+echo 'export PATH="/opt/homebrew/opt/llvm/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
 ```
 
 ## Installation
@@ -80,18 +109,74 @@ On first launch, lazy.nvim will automatically install all plugins. This may take
 
 ## Debugging Setup
 
-The configuration uses `cppdbg` (C++ debugger adapter). For Linux, you need to install OpenDebugAD7:
+The configuration uses `cppdbg` (C++ debugger adapter). Setup instructions vary by operating system:
 
+### Ubuntu/Debian
 ```bash
-# Download and setup cpptools
+# Create directory for debug adapters
 mkdir -p ~/.local/share/nvim/dap-adapters
 cd ~/.local/share/nvim/dap-adapters
+
+# Download cpptools
 wget https://github.com/microsoft/vscode-cpptools/releases/download/v1.18.5/cpptools-linux.vsix
+
+# Extract and setup
 unzip cpptools-linux.vsix
 chmod +x extension/debugAdapters/bin/OpenDebugAD7
+
+# Add to PATH (add to ~/.bashrc or ~/.zshrc)
+echo 'export PATH="$HOME/.local/share/nvim/dap-adapters/extension/debugAdapters/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
 ```
 
-Add to your PATH or update the config with the full path to `OpenDebugAD7`.
+### Arch Linux
+```bash
+# Create directory for debug adapters
+mkdir -p ~/.local/share/nvim/dap-adapters
+cd ~/.local/share/nvim/dap-adapters
+
+# Download cpptools
+wget https://github.com/microsoft/vscode-cpptools/releases/download/v1.18.5/cpptools-linux.vsix
+
+# Extract and setup
+unzip cpptools-linux.vsix
+chmod +x extension/debugAdapters/bin/OpenDebugAD7
+
+# Add to PATH (add to ~/.bashrc or ~/.zshrc)
+echo 'export PATH="$HOME/.local/share/nvim/dap-adapters/extension/debugAdapters/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+
+# Alternatively, use lldb-vscode (comes with lldb)
+# Update the dap.adapters.cppdbg in init.lua to:
+# dap.adapters.lldb = {
+#   type = 'executable',
+#   command = '/usr/bin/lldb-vscode',
+#   name = 'lldb'
+# }
+```
+
+### macOS
+```bash
+# Create directory for debug adapters
+mkdir -p ~/.local/share/nvim/dap-adapters
+cd ~/.local/share/nvim/dap-adapters
+
+# Download cpptools for macOS
+wget https://github.com/microsoft/vscode-cpptools/releases/download/v1.18.5/cpptools-osx.vsix
+
+# Extract and setup
+unzip cpptools-osx.vsix
+chmod +x extension/debugAdapters/bin/OpenDebugAD7
+
+# Add to PATH (add to ~/.zshrc or ~/.bash_profile)
+echo 'export PATH="$HOME/.local/share/nvim/dap-adapters/extension/debugAdapters/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+
+# Alternatively, use lldb-vscode (comes with LLVM)
+# Available at: /opt/homebrew/opt/llvm/bin/lldb-vscode
+```
+
+**Note for macOS users**: You may need to allow the debugger in System Preferences > Security & Privacy on first run.
 
 ## Installed Plugins
 
@@ -151,6 +236,8 @@ ensure_installed={"cpp","c","lua","python","javascript","rust","go"},
 
 ## Troubleshooting
 
+### All Platforms
+
 **LSP not working:**
 ```vim
 :Mason
@@ -160,7 +247,13 @@ Check if `clangd` is installed. If not, install it from the Mason UI.
 **Formatting not working:**
 Ensure `clang-format` is installed:
 ```bash
+# Ubuntu/Debian/Arch
 which clang-format
+
+# macOS
+which clang-format
+# Or use LLVM version
+/opt/homebrew/opt/llvm/bin/clang-format --version
 ```
 
 **Plugins not loading:**
@@ -168,6 +261,66 @@ which clang-format
 :Lazy
 ```
 Check plugin status and update if needed.
+
+### Ubuntu/Debian Specific
+
+**Node.js version too old:**
+```bash
+# Install newer Node.js via NodeSource
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install nodejs
+```
+
+**clangd not found:**
+```bash
+# Install from LLVM repository
+sudo apt install clangd-14
+sudo update-alternatives --install /usr/bin/clangd clangd /usr/bin/clangd-14 100
+```
+
+### Arch Linux Specific
+
+**Missing Python provider:**
+```bash
+# Install Python support for Neovim
+sudo pacman -S python-pynvim
+```
+
+**Permission issues with debugger:**
+```bash
+# Add user to necessary groups
+sudo usermod -aG debugger $USER
+```
+
+### macOS Specific
+
+**Command line tools not found:**
+```bash
+# Install Xcode command line tools
+xcode-select --install
+```
+
+**LLVM/Clang not in PATH:**
+```bash
+# Add to ~/.zshrc or ~/.bash_profile
+export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
+```
+
+**Debugger security prompt:**
+- Go to System Preferences > Security & Privacy > Privacy
+- Allow Terminal or your terminal app to control your computer
+- You may need to run `sudo DevToolsSecurity -enable` for debugging permissions
+
+**M1/M2 Mac (Apple Silicon) issues:**
+```bash
+# Ensure Homebrew is installed for ARM
+arch -arm64 brew install neovim
+
+# If using Rosetta, ensure x86_64 tools
+arch -x86_64 brew install llvm
+```
 
 ## Learning Resources
 
